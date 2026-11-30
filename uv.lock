@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1328,22 +1328,22 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2" },
     { name = "sentence-transformers", specifier = ">=5.7.0,<6.0.0" },
     { name = "supabase", specifier = ">=2.31.0" },
-    { name = "tidas-sdk", specifier = "==0.3.0" },
+    { name = "tidas-sdk", specifier = "==0.5.0" },
     { name = "torch", specifier = "==2.9.1" },
     { name = "transformers", specifier = "==4.51.3" },
 ]
 
 [[package]]
 name = "loguru"
-version = "0.7.3"
+version = "0.8.0"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple" }
 dependencies = [
     { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "win32-setctime", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://mirrors.aliyun.com/pypi/packages/3a/05/a1dae3dffd1116099471c643b8924f5aa6524411dc6c63fdae648c4f1aca/loguru-0.7.3.tar.gz", hash = "sha256:19480589e77d47b8d85b2c827ad95d49bf31b0dcde16593892eb51dd18706eb6" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/61/ce/b5bb93d4d9fc7a067f69140b3bb3782f6ad6360bc76e99b6e3d386cb1320/loguru-0.8.0.tar.gz", hash = "sha256:fb3e4623288e37700a0577f6e0ce776cc1860b5d95c657d67f07a2476b304867" }
 wheels = [
-    { url = "https://mirrors.aliyun.com/pypi/packages/0c/29/0348de65b8cc732daa3e33e67806420b2ae89bdce2b04af740289c5c6c8c/loguru-0.7.3-py3-none-any.whl", hash = "sha256:31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl", hash = "sha256:e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069" },
 ]
 
 [[package]]
@@ -2151,7 +2151,7 @@ wheels = [
 
 [[package]]
 name = "openai"
-version = "3.49.0"
+version = "3.58.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -2161,9 +2161,9 @@ dependencies = [
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/83/8f/adc3e9f7077c16a2417eebb219df2f5933f4fa532fab143c6bbb1c287c67/openai-3.49.0.tar.gz", hash = "sha256:44badf2bea9bcd643dafa0bc4d5a109a14395889219fd68b8560322288196e96", size = 2410883, upload-time = "2026-11-10T06:47:55.206Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ba/cb/7753707676a915df954b8239da0b4a1604b523bb2de32943fcb4053f60a6/openai-3.58.0.tar.gz", hash = "sha256:8b9f4a166d6860a04f26e34de0ae9aa3f267cbe6da2df4ad7d4cfa8483f540b2", size = 2426883, upload-time = "2026-11-23T19:02:34.682Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/45/de8fbd25a1ca0a46f9641604a7cb991123daa7f292c27625223d685d9bac/openai-3.49.0-py3-none-any.whl", hash = "sha256:3977754792115027ba80ae16996ba3366478b5b228e1ab58e2660bd7ac8c3d78", size = 2442112, upload-time = "2026-11-10T06:47:52.422Z" },
+    { url = "https://files.pythonhosted.org/packages/27/1c/dbc26f566956128efc770f5971816da93ec5439f0fc7a1fa43eac5261420/openai-3.58.0-py3-none-any.whl", hash = "sha256:23b139676d0d43239209e94e13d3564c0a2b33d6ef3408e74bb1fece98e66d7d", size = 2453113, upload-time = "2026-11-23T19:02:32.159Z" },
 ]
 
 [[package]]
@@ -3245,7 +3245,7 @@ wheels = [
 
 [[package]]
 name = "tidas-sdk"
-version = "0.3.0"
+version = "0.5.0"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple" }
 dependencies = [
     { name = "fastjsonschema" },
@@ -3253,9 +3253,9 @@ dependencies = [
     { name = "loguru" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://mirrors.aliyun.com/pypi/packages/09/62/7aa3b5415fd24aae9937b89da2ab3ff938d8b72094727aa1ddd2149e029b/tidas_sdk-0.3.0.tar.gz", hash = "sha256:9c6417ebe324de7f76c956df440730878572880efbeb74c00db467d903d547da" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/0b/7f/6551d8a517846d491b33ddccd96beb75eaf22d9e38d3f43fc5ef03ef6e68/tidas_sdk-0.5.0.tar.gz", hash = "sha256:43a2dba2ced4c71e49d3f32bb00a9635b6aafb3e435d58aab49589f8fa933822" }
 wheels = [
-    { url = "https://mirrors.aliyun.com/pypi/packages/d2/4b/6eb8505ed2d0bd15d8ea90e8407e656384dee3c2d5dbeaf36c0cb06deea9/tidas_sdk-0.3.0-py3-none-any.whl", hash = "sha256:b0d5c389de148766abd6c200a1f8871d687d0f0ed3fbe424dc25f3b37136362b" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/3a/b3/c4848fe4a60a442689e1c71a95cda5c7da1df2e443385eacdf78d7b30e90/tidas_sdk-0.5.0-py3-none-any.whl", hash = "sha256:f04f4dacb1c9d731975f4b7e1234bffe0e7c65be2b47e726748d184ed13b6be6" },
 ]
 
 [[package]]
