@@ -33,9 +33,9 @@ checkPaths:
   - analysis/**
   - report.md
   - report.ZH.md
-lastReviewedAt: 2026-11-20
-lastReviewedCommit: 8eabf503f7c72777a1631bea0f04e9a214cc6aed
-lastReviewedNote: "Embedding #77: reviewed CPU-only project acceptance, merge and release policy, optional hardware experiments, frozen dependency and CUDA12 packaging compatibility, and preserved model/data and historical qualification evidence."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: c55534e2f5de6c33da14d615d72d168cf37bad0c
+lastReviewedNote: "Wave 4 G1: disabled automated Dependabot version-update PR creation (open-pull-requests-limit: 0) while keeping Dependabot security alerts and existing ML ownership/qualification boundaries intact."
 related:
   - ai/repo.yaml
   - ai/doc-impact.yaml

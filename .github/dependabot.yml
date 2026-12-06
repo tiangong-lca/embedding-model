@@ -1,6 +1,7 @@
 version: 2
 updates:
-  # Root Qwen training graph only; Nemotron has independent qualification.
+  # Dependabot version PRs paused per user decision (Wave 4 G1, workspace#2988);
+  # security alerts remain enabled. Revisit only via an explicit training/inference stack qualification task.
   - package-ecosystem: uv
     directory: /
     target-branch: main
@@ -11,7 +12,7 @@ updates:
       timezone: Asia/Shanghai
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
     # Hosted run 38846295093; revisit only through root-stack qualification #53.
     ignore:
       - dependency-name: datasets
@@ -60,7 +61,7 @@ updates:
       timezone: Asia/Shanghai
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0
     groups:
       actions-minor-and-patch:
         patterns: ["*"]
