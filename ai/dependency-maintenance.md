@@ -15,20 +15,20 @@ checkPaths:
   - .github/dependabot.yml
   - .github/workflows/portable-python.yml
   - ai/dependency-maintenance.md
-lastReviewedAt: 2026-11-20
-lastReviewedCommit: 8eabf503f7c72777a1631bea0f04e9a214cc6aed
-lastReviewedNote: "Embedding #77: reviewed CPU-only project acceptance, merge and release policy, optional hardware experiments, frozen dependency and CUDA12 packaging compatibility, and preserved model/data and historical qualification evidence."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: c55534e2f5de6c33da14d615d72d168cf37bad0c
+lastReviewedNote: "Wave 4 G1: disabled automated Dependabot version-update PR creation (open-pull-requests-limit: 0 for uv and github-actions) while keeping GitHub Dependabot security alerts and manual ML upgrade qualification intact."
 ---
 
 # Dependency maintenance
 
-The root `uv` graph and GitHub Actions references are monitored weekly on
-Tuesday in Asia/Shanghai, with a seven-day version cooldown and open version-PR
-limits of two and one respectively. Related patch/minor training dependencies
-form one compatibility group, supporting libraries a separate group, and Actions
-a third group. Unexcluded major proposals remain individually visible; the two
-bounded incompatible lines below are explicit exceptions, not a blanket
-major-version ignore. Security settings and security PR limits are separate.
+Automated Dependabot version-update PR creation is disabled
+(`open-pull-requests-limit: 0` for both root `uv` and `github-actions` in
+`.github/dependabot.yml`) because this repository pins an ML training stack
+(PyTorch/CUDA 12/Transformers/PEFT/DeepSpeed) whose routine upgrades require
+explicit hardware/stack qualification rather than automated bot PRs. GitHub
+Dependabot security alerts remain active and are triaged separately; any
+deliberate dependency or Actions update continues through manual tracked PRs.
 
 Discovery does not grant merge, model publication, training or deployment
 authority. Automatic merge stays off. Before associating a bot proposal with
