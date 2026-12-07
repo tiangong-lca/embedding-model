@@ -28,8 +28,13 @@ Embeddings are stored under {output_dir}/{alias}/ with npy + id jsons + meta.
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import List, Tuple
+
+ROOT_PATH = Path(__file__).resolve().parents[2]
+if str(ROOT_PATH) not in sys.path:
+    sys.path.insert(0, str(ROOT_PATH))
 
 import numpy as np
 from src.embed.cache import (

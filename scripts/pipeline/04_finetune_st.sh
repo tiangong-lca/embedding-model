@@ -3,10 +3,10 @@
 # Fine-tune Qwen3-Embedding using Sentence Transformers
 #
 # Usage:
-#   Single GPU:   bash scripts/finetune_st.sh
-#   Multi-GPU:    bash scripts/finetune_st.sh <num_gpus>
-#   Mac (CPU):    bash scripts/finetune_st.sh mac
-#   Background:   nohup bash scripts/finetune_st.sh 2 > finetune_st.log 2>&1 &
+#   Single GPU:   bash scripts/pipeline/04_finetune_st.sh
+#   Multi-GPU:    bash scripts/pipeline/04_finetune_st.sh <num_gpus>
+#   Mac (CPU):    bash scripts/pipeline/04_finetune_st.sh mac
+#   Background:   nohup bash scripts/pipeline/04_finetune_st.sh 2 > finetune_st.log 2>&1 &
 #
 
 set -e
@@ -29,7 +29,6 @@ elif [ -f "$TRAIN_DATA_HARD" ]; then
 else
     TRAIN_DATA="$TRAIN_DATA_BASE"
 fi
-TRAIN_DATA="$TRAIN_DATA_BASE"
 OUTPUT_DIR="data/output/lca-qwen3-embedding"
 CACHE_DIR="data/cache/model"
 
@@ -85,7 +84,7 @@ if [ "$MODE" = "mac" ]; then
     echo "Warning: Training on Mac will be slow. Consider using a Linux server with GPU."
     echo ""
 
-    python scripts/finetune_st.py \
+    python scripts/pipeline/04_finetune_st.py \
         --model_name "$MODEL_NAME" \
         --train_data "$TRAIN_DATA" \
         --output_dir "$OUTPUT_DIR" \
@@ -106,7 +105,7 @@ else
 
     if [ "$NUM_GPUS" = "1" ]; then
         # Single GPU - 直接运行
-        python scripts/finetune_st.py \
+        python scripts/pipeline/04_finetune_st.py \
             --model_name "$MODEL_NAME" \
             --train_data "$TRAIN_DATA" \
             --output_dir "$OUTPUT_DIR" \
@@ -123,7 +122,7 @@ else
     else
         # Multi-GPU - 使用 accelerate
         accelerate launch --num_processes "$NUM_GPUS" \
-            scripts/finetune_st.py \
+            scripts/pipeline/04_finetune_st.py \
             --model_name "$MODEL_NAME" \
             --train_data "$TRAIN_DATA" \
             --output_dir "$OUTPUT_DIR" \
@@ -149,6 +148,6 @@ echo "============================================================"
 # Run evaluation if training was successful
 echo ""
 echo "Running evaluation..."
-python scripts/evaluate_st.py \
+python scripts/pipeline/07_evaluate_st.py \
     --raw_model "$MODEL_NAME" \
     --finetuned_path "$OUTPUT_DIR"

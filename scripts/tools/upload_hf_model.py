@@ -23,7 +23,7 @@ except ImportError as exc:  # pragma: no cover - informative failure is enough
     ) from exc
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_DIR = ROOT_DIR / "data" / "output" / "lca-bge-m3-finetuned"
 REQUIRED_FILES = [
     "config.json",

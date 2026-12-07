@@ -33,9 +33,9 @@ checkPaths:
   - analysis/**
   - report.md
   - report.ZH.md
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: c55534e2f5de6c33da14d615d72d168cf37bad0c
-lastReviewedNote: "Wave 4 G1: disabled automated Dependabot version-update PR creation (open-pull-requests-limit: 0) while keeping Dependabot security alerts and existing ML ownership/qualification boundaries intact."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 6bc74c2ee64a0509fb0e2263cab96a7fefa9f108
+lastReviewedNote: "Issue #96 Tier-3 audit fixes: group-split data_prep by doc_id with cross-split query deduplication and train-only negative sampling, fixed 03_prepare_ft_data unpacking/empty guard, fixed 04_finetune_st paths/overwrites/hard-negative wiring, fixed 10 scripts repo-root/sys.path and evaluate_similarity_gaps --output_html default, fixed Atlas regex & explicit Parquet schemas, updated config/LLM/embedding env loading and timeout/data guards, added deterministic Supabase export ordering, added portable regression tests, and removed zero-reference dead files (src/report/render.py, config/ds_stage2.json); pyproject.toml, uv.lock, and ML/CUDA contracts unchanged."
 related:
   - ai/repo.yaml
   - ai/doc-impact.yaml

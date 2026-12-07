@@ -22,9 +22,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
-    sys.path.append(str(ROOT_DIR))
+    sys.path.insert(0, str(ROOT_DIR))
 
 from src.cal_similarity import cosine_similarity
 from src.embedding import get_embedding
@@ -725,7 +725,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output_html",
         type=str,
-        default="docs/similarity_gap_report.html",
+        default="",
         help="Optional path to save an HTML viewer with embedded data.",
     )
     return parser.parse_args()

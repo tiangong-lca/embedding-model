@@ -1,14 +1,20 @@
+from __future__ import annotations
+
 from pathlib import Path
-
-root_dir = Path(__file__).parent.parent.resolve()
 import sys
+from typing import TYPE_CHECKING
 
-sys.path.append(str(root_dir))
+root_dir = Path(__file__).resolve().parents[1]
+if str(root_dir) not in sys.path:
+    sys.path.insert(0, str(root_dir))
+
 from src.config.model import SILICONFLOW_API_KEY, SILICONFLOW_API_URL
 import requests
 from loguru import logger
-from sentence_transformers import SentenceTransformer
 import numpy as np
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 """curl Example:
 curl --request POST \
@@ -23,6 +29,7 @@ curl --request POST \
 
 
 _LOCAL_MODEL_CACHE: dict[str, SentenceTransformer] = {}
+DEFAULT_REQUEST_TIMEOUT = 30
 
 
 def _resolve_local_model_path(model: str) -> Path | None:
@@ -37,6 +44,8 @@ def _resolve_local_model_path(model: str) -> Path | None:
 
 def _get_local_model(model_path: Path) -> SentenceTransformer:
     """Load and cache SentenceTransformer instances for local models."""
+    from sentence_transformers import SentenceTransformer
+
     key = str(model_path)
     if key not in _LOCAL_MODEL_CACHE:
         logger.info(f"Loading local embedding model from {model_path}")
@@ -47,7 +56,7 @@ def _get_local_model(model_path: Path) -> SentenceTransformer:
     return _LOCAL_MODEL_CACHE[key]
 
 
-def _get_remote_embedding(input_text: str, model: str):
+def _get_remote_embedding(input_text: str, model: str, timeout: float = DEFAULT_REQUEST_TIMEOUT):
     """Fetch embedding via SiliconFlow API."""
     url = SILICONFLOW_API_URL + "/embeddings"
     headers = {
@@ -55,9 +64,13 @@ def _get_remote_embedding(input_text: str, model: str):
         "Content-Type": "application/json",
     }
     data = {"model": model, "input": input_text}
-    response = requests.post(url, headers=headers, json=data)
+    response = requests.post(url, headers=headers, json=data, timeout=timeout)
     if response.status_code == 200:
-        embedding = response.json().get("data", [])[0].get("embedding", [])
+        payload = response.json()
+        items = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(items, list) or not items or not isinstance(items[0], dict):
+            raise ValueError("No embedding data found in the response.")
+        embedding = items[0].get("embedding", [])
         if not embedding:
             raise ValueError("No embedding found in the response.")
         return embedding

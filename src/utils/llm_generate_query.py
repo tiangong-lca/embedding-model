@@ -1,18 +1,28 @@
 from pathlib import Path
-
-root_dir = Path(__file__).parent.parent.parent.resolve()
 import sys
+import threading
 
-sys.path.append(str(root_dir))
+root_dir = Path(__file__).resolve().parents[2]
+if str(root_dir) not in sys.path:
+    sys.path.insert(0, str(root_dir))
 
 from openai import OpenAI
 from src.config.model import DASHSCOPE_API_KEY, DASHSCOPE_API_URL
 
+_client: OpenAI | None = None
+_client_lock = threading.Lock()
 
-client = OpenAI(
-    api_key=DASHSCOPE_API_KEY,
-    base_url=DASHSCOPE_API_URL,
-)
+
+def _get_client() -> OpenAI:
+    global _client
+    if _client is None:
+        with _client_lock:
+            if _client is None:
+                _client = OpenAI(
+                    api_key=DASHSCOPE_API_KEY,
+                    base_url=DASHSCOPE_API_URL,
+                )
+    return _client
 
 
 SYSTEM_PROMPT_PROCESS = """You are a search query generation expert in the LCA (Life Cycle Assessment) domain. Your task is to generate potential search queries that users might use to find the given LCA process dataset.
@@ -87,7 +97,7 @@ def generate_query(dataset_content: str, dataset_type: str | None = None):
 
 Please output 5 search queries in JSON format."""
 
-    completion = client.chat.completions.create(
+    completion = _get_client().chat.completions.create(
         model="qwen-plus",
         messages=[
             {"role": "system", "content": system_prompt},

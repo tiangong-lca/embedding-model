@@ -3,30 +3,34 @@ Data Preparation for Fine-tuning LCA Embedding Model
 
 修正要点：
 - 保留文档 id（dataset_uuid | version）并以此去重 corpus，避免同一文档多 id。
-- qrels 用 doc_id 对应 corpus，负采样跳过同 doc_id，避免把正样本当负样本。
+- 按 doc_id 分组划分 train/test 并过滤跨划分重复查询，负采样严格限定在训练集文档内，避免数据泄漏。
 - 可选地按 dataset_type 对 flow/process 做 1:1 平衡（flow 数据量过大时使用）。
 
 输出格式（与之前一致）：
-- training.json: {"query": str, "pos": List[str], "neg": List[str], "id": str, "prompt": str}
+- training.json: {"query": str, "pos": List[str], "neg": List[str], "id": str, "prompt": str, "doc_id": str}
 - test_queries.jsonl: {"id": str, "text": str}
 - corpus.jsonl: {"id": str, "text": str}  # id 为 doc_id
 - test_qrels.jsonl: {"qid": str, "docid": str, "relevance": int}
 """
 
 import argparse
-import json
+import csv
 import os
+import sys
+from pathlib import Path
 
-import numpy as np
-import pandas as pd
+ROOT_PATH = Path(__file__).resolve().parents[2]
+if str(ROOT_PATH) not in sys.path:
+    sys.path.insert(0, str(ROOT_PATH))
+
 from src.prep.data_prep import (
     balance_sources,
     build_doc_id,
-    inject_hard_negatives,
     load_hard_negatives,
-    sample_negatives,
     split_and_save,
 )
+
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 
 # Default configuration
 DATA_PATH = "data/lca_embedding_dataset.csv"
@@ -37,7 +41,7 @@ RANDOM_SEED = 520
 INSTRUCTION = ""  # 留空，搜索场景下不需要额外前缀
 
 
-def parse_args():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Prepare fine-tuning data for LCA embedding models.")
     parser.add_argument(
         "--data_path",
@@ -63,11 +67,19 @@ def parse_args():
         action="store_true",
         help="Disable 1:1 balancing between process/flow rows when source_column is present",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main():
-    args = parse_args()
+def _read_csv_rows(path: str) -> tuple[list[dict], list[str]]:
+    with open(path, "r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        columns = list(reader.fieldnames or [])
+        rows = [dict(row) for row in reader]
+    return rows, columns
+
+
+def main(argv=None):
+    args = parse_args(argv)
 
     print("=" * 60)
     print("LCA Embedding Dataset Preparation")
@@ -79,87 +91,104 @@ def main():
     # Step 1: Load data
     print("\n[1/6] Loading data...")
     data_paths = args.data_path if isinstance(args.data_path, list) else [args.data_path]
-    frames = []
+    raw_rows: list[dict] = []
     for path in data_paths:
         if not os.path.exists(path):
             raise FileNotFoundError(f"Data path not found: {path}")
-        part_df = pd.read_csv(path)
-        frames.append(part_df)
-        print(f"  - {path}: {len(part_df)} rows | columns: {list(part_df.columns)}")
-    df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
-    print(f"  - Combined rows: {len(df)} from {len(frames)} file(s)")
+        part_rows, columns = _read_csv_rows(path)
+        raw_rows.extend(part_rows)
+        print(f"  - {path}: {len(part_rows)} rows | columns: {columns}")
+    print(f"  - Combined rows: {len(raw_rows)} from {len(data_paths)} file(s)")
 
-    # Step 2: Build doc_id, dedup queries, and keep doc text
+    # Step 2: Build doc_id, dedup query-doc pairs, and keep doc text
     print("\n[2/6] Preparing dataset structure...")
-    df = df.rename(
-        columns={
-            "query": "query",
-            "dataset_content": "doc_text",
-            "dataset_uuid": "dataset_uuid",
-            "dataset_version": "dataset_version",
+    rows: list[dict] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for raw in raw_rows:
+        query = str(raw.get("query", ""))
+        doc_text = str(raw.get("dataset_content", raw.get("doc_text", "")))
+        doc_id = build_doc_id(raw)
+        pair_key = (query, doc_id)
+        if pair_key in seen_pairs:
+            continue
+        seen_pairs.add(pair_key)
+        entry = {
+            "query": query,
+            "doc_text": doc_text,
+            "doc_id": doc_id,
         }
-    )
+        if args.source_column in raw:
+            entry[args.source_column] = raw[args.source_column]
+        rows.append(entry)
 
-    df["doc_id"] = df.apply(build_doc_id, axis=1)
-    base_cols = ["query", "doc_text", "doc_id"]
-    if args.source_column in df.columns:
-        base_cols.append(args.source_column)
-    df = df[base_cols]
-
-    # 去重：同一个 query/doc_id 只保留一条，防止同文档重复行
-    original_len = len(df)
-    df = df.drop_duplicates(subset=["query", "doc_id"], keep="first").reset_index(drop=True)
-    print(f"  - Removed {original_len - len(df)} duplicate query-doc pairs")
-    print(f"  - Unique queries: {df['query'].nunique()}, unique docs: {df['doc_id'].nunique()}")
+    original_len = len(raw_rows)
+    print(f"  - Removed {original_len - len(rows)} duplicate query-doc pairs")
+    unique_queries = len({row["query"] for row in rows})
+    unique_docs = len({row["doc_id"] for row in rows})
+    print(f"  - Unique queries: {unique_queries}, unique docs: {unique_docs}")
 
     # Balance flow / process to 1:1 if enabled
     if args.no_source_balance:
         print("  - Source balancing skipped (disabled)")
     else:
-        df = balance_sources(df, args.source_column, args.random_seed)
+        rows = balance_sources(rows, args.source_column, args.random_seed)
 
-    if args.source_column in df.columns:
-        df = df.drop(columns=[args.source_column])
+    for row in rows:
+        row.pop(args.source_column, None)
 
-    # 分配查询 id
-    df["id"] = [str(i) for i in range(len(df))]
-
-    # Corpus 去重 + 负采样
-    df, doc_df = sample_negatives(df, args.neg_num, args.random_seed)
-
-    # Step 4: Add prompt & hard negatives
+    # 分配查询 id 与 prompt
     print("\n[4/6] Adding instruction prompt...")
-    df["prompt"] = [args.instruction] * len(df)
     print(f"  - Prompt: '{args.instruction}'")
+    for idx, row in enumerate(rows):
+        row["id"] = str(idx)
+        row["prompt"] = args.instruction
+
+    # Deduplicate full corpus for retrieval evaluation
+    doc_records: list[dict] = []
+    seen_doc_ids: set[str] = set()
+    for row in rows:
+        if row["doc_id"] not in seen_doc_ids:
+            seen_doc_ids.add(row["doc_id"])
+            doc_records.append({"doc_id": row["doc_id"], "doc_text": row["doc_text"]})
 
     hard_neg_map = load_hard_negatives(args.hard_negatives_path)
     if hard_neg_map:
-        print(f"  - Injecting hard negatives from {args.hard_negatives_path}")
-        df = inject_hard_negatives(df, hard_neg_map)
+        print(f"  - Loaded hard negatives from {args.hard_negatives_path}")
 
-    # Split & save
+    # Split by doc_id, sample negatives strictly within training split, and save
     print(f"\n[5/6] Splitting dataset (test_size={args.test_size})...")
-    split_and_save(df, doc_df, args.output_dir, args.test_size, args.random_seed)
+    train, _ = split_and_save(
+        rows,
+        doc_records,
+        args.output_dir,
+        args.test_size,
+        args.random_seed,
+        neg_num=args.neg_num,
+        hard_neg_map=hard_neg_map,
+    )
 
     print("\n" + "=" * 60)
     print("Data preparation completed!")
     print("=" * 60)
     print(f"\nOutput files in '{args.output_dir}/':")
-    print(f"  - training.json      : Training data for fine-tuning")
-    print(f"  - test_queries.jsonl : Test queries for evaluation")
-    print(f"  - corpus.jsonl       : Full corpus for retrieval")
-    print(f"  - test_qrels.jsonl   : Query-document relevance labels")
+    print("  - training.json      : Training data for fine-tuning")
+    print("  - test_queries.jsonl : Test queries for evaluation")
+    print("  - corpus.jsonl       : Full corpus for retrieval")
+    print("  - test_qrels.jsonl   : Query-document relevance labels")
 
     # Show sample
-    print("\n" + "-" * 60)
-    print("Sample from training data:")
-    print("-" * 60)
-    sample = train[0]
-    print(f"Query: {sample['query'][:100]}...")
-    print(f"Pos (first 100 chars): {sample['pos'][0][:100]}...")
-    print(f"Neg count: {len(sample['neg'])}")
-    print(f"ID: {sample['id']}")
-    print(f"Prompt: {sample['prompt']}")
+    if train:
+        print("\n" + "-" * 60)
+        print("Sample from training data:")
+        print("-" * 60)
+        sample = train[0]
+        print(f"Query: {sample['query'][:100]}...")
+        print(f"Pos (first 100 chars): {sample['pos'][0][:100]}...")
+        print(f"Neg count: {len(sample['neg'])}")
+        print(f"ID: {sample['id']}")
+        print(f"Prompt: {sample['prompt']}")
+    else:
+        print("\nNo training samples available to display.")
 
 
 if __name__ == "__main__":

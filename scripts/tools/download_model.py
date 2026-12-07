@@ -12,7 +12,8 @@ from pathlib import Path
 
 # 模型配置
 MODEL_ID = "BAAI/bge-m3"
-MODEL_BASE_DIR = Path(__file__).parent.parent / "data" / "model"
+ROOT_DIR = Path(__file__).resolve().parents[2]
+MODEL_BASE_DIR = ROOT_DIR / "data" / "model"
 
 # 镜像源列表
 HF_MIRRORS = [

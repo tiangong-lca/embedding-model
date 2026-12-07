@@ -240,6 +240,38 @@ def write_jsonl(path: Path, records: Iterable[Record]) -> None:
             f.write("\n")
 
 
+SCALAR_FIELD_NAMES: Tuple[str, ...] = (
+    "id",
+    "kind",
+    "uuid",
+    "version",
+    "title",
+    "entity",
+    "location",
+    "classification",
+    "data_set_type",
+    "reference_flow",
+    "functional_unit",
+    "cas",
+    "ec_number",
+    "file_path",
+    "text",
+    "meta_json",
+)
+
+
+def build_parquet_schema(
+    pa: Any,
+    vector_dims: Optional[Dict[str, Optional[int]]] = None,
+) -> Any:
+    """Build an explicit Parquet schema so batched writes never drift across flows/processes or optional vectors."""
+    fields = [pa.field(name, pa.string()) for name in SCALAR_FIELD_NAMES]
+    for alias, dim in (vector_dims or {}).items():
+        vec_type = pa.list_(pa.float32(), dim) if dim is not None else pa.list_(pa.float32())
+        fields.append(pa.field(f"vector_{alias}", vec_type))
+    return pa.schema(fields)
+
+
 def write_parquet(path: Path, records: Iterator[Record], batch_size: int) -> None:
     try:
         import pyarrow as pa  # type: ignore
@@ -250,6 +282,7 @@ def write_parquet(path: Path, records: Iterator[Record], batch_size: int) -> Non
         ) from e
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    schema = build_parquet_schema(pa)
 
     writer: Optional[pq.ParquetWriter] = None
     buffer: List[dict] = []
@@ -258,9 +291,9 @@ def write_parquet(path: Path, records: Iterator[Record], batch_size: int) -> Non
         nonlocal writer, buffer
         if not buffer:
             return
-        table = pa.Table.from_pylist(buffer)
+        table = pa.Table.from_pylist(buffer, schema=schema)
         if writer is None:
-            writer = pq.ParquetWriter(path, table.schema, compression="zstd")
+            writer = pq.ParquetWriter(path, schema, compression="zstd")
         writer.write_table(table)
         buffer = []
 
@@ -303,9 +336,10 @@ def write_parquet_with_vectors(
     vector_caches: Dict[str, Tuple[Dict[str, int], Any]],
 ) -> None:
     """
-    Vector-efficient parquet writer:
-      - scalar columns written normally
-      - vector_{alias} columns written as FixedSizeList<float32> when possible
+    Vector-efficient parquet writer with an explicit fixed Arrow schema:
+      - scalar columns always use pa.string()
+      - vector_{alias} columns use FixedSizeList<float32>[dim] (or list<float32> if dim is unknown)
+        consistently across every batch, including batches with missing vectors.
     """
     try:
         import numpy as np
@@ -318,59 +352,55 @@ def write_parquet_with_vectors(
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
+    vector_dims: Dict[str, Optional[int]] = {}
+    for alias, (_id_to_index, emb) in vector_caches.items():
+        shape = getattr(emb, "shape", ())
+        vector_dims[alias] = int(shape[1]) if len(shape) == 2 and int(shape[1]) > 0 else None
+    schema = build_parquet_schema(pa, vector_dims=vector_dims)
+
     writer: Optional[pq.ParquetWriter] = None
-    scalar_cols: Dict[str, List[Any]] = {}
+    scalar_cols: Dict[str, List[Any]] = {name: [] for name in SCALAR_FIELD_NAMES}
     vector_cols: Dict[str, List[Optional[np.ndarray]]] = {
         f"vector_{alias}": [] for alias in vector_caches.keys()
     }
 
     def flush() -> None:
         nonlocal writer, scalar_cols, vector_cols
-        if not scalar_cols:
+        if not scalar_cols["id"]:
             return
 
-        arrays: List[pa.Array] = []
-        names: List[str] = []
+        arrays: List[pa.Array] = [
+            pa.array(scalar_cols[name], type=pa.string()) for name in SCALAR_FIELD_NAMES
+        ]
 
-        # Keep scalar column order stable.
-        for name in scalar_cols.keys():
-            names.append(name)
-            arrays.append(pa.array(scalar_cols[name]))
-
-        for col_name, vecs in vector_cols.items():
-            names.append(col_name)
-            if not vecs:
-                arrays.append(pa.array([], type=pa.list_(pa.float32())))
-                continue
-            if all(v is not None for v in vecs):
+        for alias in vector_caches.keys():
+            col_name = f"vector_{alias}"
+            vecs = vector_cols[col_name]
+            dim = vector_dims[alias]
+            vec_type = pa.list_(pa.float32(), dim) if dim is not None else pa.list_(pa.float32())
+            if dim is not None and vecs and all(v is not None for v in vecs):
                 mat = np.stack([v for v in vecs if v is not None]).astype(np.float32)
-                dim = mat.shape[1]
                 flat = pa.array(mat.reshape(-1), type=pa.float32())
                 arrays.append(pa.FixedSizeListArray.from_arrays(flat, dim))
             else:
                 arrays.append(
                     pa.array(
                         [v.astype(np.float32).tolist() if v is not None else None for v in vecs],
-                        type=pa.list_(pa.float32()),
+                        type=vec_type,
                     )
                 )
 
-        table = pa.Table.from_arrays(arrays, names=names)
+        table = pa.Table.from_arrays(arrays, schema=schema)
         if writer is None:
-            writer = pq.ParquetWriter(path, table.schema, compression="zstd")
+            writer = pq.ParquetWriter(path, schema, compression="zstd")
         writer.write_table(table)
 
-        scalar_cols = {}
+        scalar_cols = {name: [] for name in SCALAR_FIELD_NAMES}
         vector_cols = {k: [] for k in vector_cols.keys()}
 
     def push_scalar_row(row: dict) -> None:
-        nonlocal scalar_cols
-        for k, v in row.items():
-            if k.startswith("vector_"):
-                continue
-            if k not in scalar_cols:
-                scalar_cols[k] = []
-            scalar_cols[k].append(v)
+        for name in SCALAR_FIELD_NAMES:
+            scalar_cols[name].append(row.get(name))
 
     def push_vector_row(row_id: str) -> None:
         for alias, (id_to_index, emb) in vector_caches.items():
@@ -385,7 +415,7 @@ def write_parquet_with_vectors(
             row = rec.to_dict()
             push_scalar_row(row)
             push_vector_row(rec.id)
-            if len(next(iter(scalar_cols.values()))) >= batch_size:
+            if len(scalar_cols["id"]) >= batch_size:
                 flush()
         flush()
     finally:

@@ -91,7 +91,7 @@ def build_query(
     query = client.table(table).select("id, version, json_ordered, state_code")
     if state_codes:
         query = query.in_("state_code", state_codes)
-    return query
+    return query.order("id").order("version")
 
 
 def count_rows(

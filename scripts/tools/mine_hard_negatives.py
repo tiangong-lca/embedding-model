@@ -31,11 +31,11 @@ from sentence_transformers import SentenceTransformer
 from tqdm import tqdm
 import torch
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 import sys
 
 if str(ROOT_DIR) not in sys.path:
-    sys.path.append(str(ROOT_DIR))
+    sys.path.insert(0, str(ROOT_DIR))
 
 from src.config.model import DASHSCOPE_API_KEY, DASHSCOPE_API_URL
 

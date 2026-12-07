@@ -178,6 +178,9 @@ class SupabaseConsumerTest(OfflineTest):
                         consumer.get_supabase_client(url, key)
         self.assertEqual(requests[0].headers["prefer"], "count=exact")
         self.assertEqual(requests[1].url.params["state_code"], "in.(100,200)")
+        data_requests = [request for request in requests if request.url.params.get("select") != "id"]
+        self.assertTrue(data_requests)
+        self.assertTrue(all(request.url.params.get("order") == "id.asc,version.asc" for request in data_requests))
         self.assertEqual([(request.url.params["offset"], request.url.params["limit"]) for request in requests[1:3]], [("0", "2"), ("2", "2")])
         self.assertEqual(requests[-1].headers["x-retry-count"], "1")
         self.assertTrue(all(request.method == "GET" for request in requests))

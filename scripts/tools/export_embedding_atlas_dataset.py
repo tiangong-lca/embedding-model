@@ -52,7 +52,7 @@ def coerce_text(value: Any) -> str:
     return str(value)
 
 
-_FIELD_RE = re.compile(r"^\\*\\*(.+?):\\*\\*\\s*(.+?)\\s*$")
+_FIELD_RE = re.compile(r"^\*\*(.+?):\*\*\s*(.+?)\s*$")
 
 
 def parse_markdown_meta(text: str) -> Dict[str, str]:
