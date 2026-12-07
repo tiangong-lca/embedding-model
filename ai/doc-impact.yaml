@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "lastReviewedAt": "2026-12-06",
-  "lastReviewedCommit": "c55534e2f5de6c33da14d615d72d168cf37bad0c",
-  "lastReviewedNote": "Wave 4 G1: disabled automated Dependabot version-update PR creation (open-pull-requests-limit: 0) while keeping Dependabot security alerts and existing ML ownership/qualification boundaries intact.",
+  "lastReviewedAt": "2026-12-07",
+  "lastReviewedCommit": "6bc74c2ee64a0509fb0e2263cab96a7fefa9f108",
+  "lastReviewedNote": "Issue #96 Tier-3 audit fixes: reviewed pipeline, data_prep, script path, Atlas, env/embedding, Supabase export, portable regression tests, and dead-file cleanup; doc-impact triggers and ML/dependency boundaries remain aligned.",
   "rules": [
     {
       "id": "domain-embedding-bootstrap-contract",

@@ -7,19 +7,24 @@ Sentence Transformers v3 with MultipleNegativesRankingLoss.
 
 Usage:
     # Single GPU
-    python scripts/finetune_st.py
+    python scripts/pipeline/04_finetune_st.py
 
     # Multi-GPU with accelerate
-    accelerate launch scripts/finetune_st.py
+    accelerate launch scripts/pipeline/04_finetune_st.py
 
     # Custom parameters
-    python scripts/finetune_st.py --batch_size 32 --epochs 3 --lr 2e-5
+    python scripts/pipeline/04_finetune_st.py --batch_size 32 --epochs 3 --lr 2e-5
 """
 
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import torch
 from datasets import Dataset
@@ -30,6 +35,8 @@ from sentence_transformers import (
 )
 from sentence_transformers.losses import MultipleNegativesRankingLoss
 from sentence_transformers.training_args import BatchSamplers
+
+from src.prep.data_prep import build_st_training_columns
 # ============================================================
 # Configuration
 # ============================================================
@@ -41,7 +48,6 @@ if Path(DEFAULT_TRAIN_DATA_HARD).exists():
     DEFAULT_TRAIN_DATA = DEFAULT_TRAIN_DATA_HARD
 else:
     DEFAULT_TRAIN_DATA = DEFAULT_TRAIN_DATA_BASE
-DEFAULT_TRAIN_DATA = DEFAULT_TRAIN_DATA_BASE
 DEFAULT_OUTPUT_DIR = "data/output/lca-qwen3-st-finetuned"
 DEFAULT_CACHE_DIR = "data/cache/model"
 
@@ -80,6 +86,12 @@ def parse_args():
     )
     parser.add_argument(
         "--max_seq_length", type=int, default=1024, help="Maximum sequence length"
+    )
+    parser.add_argument(
+        "--max_negatives",
+        type=int,
+        default=None,
+        help="Optional cap on explicit negatives per positive (0 disables explicit negatives; tail negatives are kept when capped)",
     )
 
     # Training arguments
@@ -195,9 +207,9 @@ def force_single_gpu(training_args: SentenceTransformerTrainingArguments) -> Non
         training_args._n_gpu = 1
 
 
-def load_training_data(data_path: str) -> Dataset:
+def load_training_data(data_path: str, max_negatives: int | None = None) -> Dataset:
     """
-    Load training data from JSON file and convert to Sentence Transformers format.
+    Load training data from JSONL file and convert to Sentence Transformers format.
 
     Expected input format (per line):
     {
@@ -208,9 +220,8 @@ def load_training_data(data_path: str) -> Dataset:
     }
 
     Output format for MultipleNegativesRankingLoss:
-    - anchor: query text
-    - positive: positive passage text
-    (negatives are handled via in-batch negatives)
+    - (anchor, positive, negative) triplets when non-empty "neg" entries are present
+    - (anchor, positive) pairs when no negatives are present or max_negatives == 0
     """
     print(f"\nLoading training data from {data_path}...")
 
@@ -218,30 +229,20 @@ def load_training_data(data_path: str) -> Dataset:
     data = []
     with open(data_path, "r", encoding="utf-8") as f:
         for line in f:
-            item = json.loads(line.strip())
-            data.append(item)
+            line = line.strip()
+            if not line:
+                continue
+            data.append(json.loads(line))
 
     print(f"  Loaded {len(data)} samples")
 
-    # Convert to Sentence Transformers format
-    # For MultipleNegativesRankingLoss, we need (anchor, positive) pairs
-    # The loss function handles in-batch negatives automatically
-    anchors = []
-    positives = []
+    columns = build_st_training_columns(data, max_negatives=max_negatives)
+    if "negative" in columns:
+        print(f"  Created {len(columns['anchor'])} training triplets (with explicit negatives)")
+    else:
+        print(f"  Created {len(columns['anchor'])} training pairs (in-batch negatives only)")
 
-    for item in data:
-        query = item["query"]
-        # Use all positive passages (typically just one)
-        for pos in item["pos"]:
-            anchors.append(query)
-            positives.append(pos)
-
-    print(f"  Created {len(anchors)} training pairs")
-
-    # Create dataset
-    dataset = Dataset.from_dict({"anchor": anchors, "positive": positives})
-
-    return dataset
+    return Dataset.from_dict(columns)
 
 
 def main():
@@ -301,7 +302,7 @@ def main():
     print(f"  Embedding dimension: {model.get_sentence_embedding_dimension()}")
 
     # Load training data
-    train_dataset = load_training_data(args.train_data)
+    train_dataset = load_training_data(args.train_data, max_negatives=args.max_negatives)
 
     # Define loss function
     # MultipleNegativesRankingLoss uses in-batch negatives:

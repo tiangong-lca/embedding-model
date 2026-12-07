@@ -1,3 +1,5 @@
+import os
+
 import dotenv
 from loguru import logger
 
@@ -5,10 +7,10 @@ dotenv.load_dotenv()
 
 logger.info("Configuration module loaded successfully.")
 
-DASHSCOPE_API_KEY = dotenv.get_key(dotenv.find_dotenv(), "DASHSCOPE_API_KEY")
+DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY")
 DASHSCOPE_API_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
-SILICONFLOW_API_KEY = dotenv.get_key(dotenv.find_dotenv(), "SILICONFLOW_API_KEY")
+SILICONFLOW_API_KEY = os.getenv("SILICONFLOW_API_KEY")
 SILICONFLOW_API_URL = "https://api.siliconflow.cn/v1"
 
 

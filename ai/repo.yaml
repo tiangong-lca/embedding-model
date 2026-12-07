@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "lastReviewedAt": "2026-12-06",
-  "lastReviewedCommit": "c55534e2f5de6c33da14d615d72d168cf37bad0c",
-  "lastReviewedNote": "Wave 4 G1: disabled automated Dependabot version-update PR creation (open-pull-requests-limit: 0) while keeping Dependabot security alerts and existing ML ownership/qualification boundaries intact.",
+  "lastReviewedAt": "2026-12-07",
+  "lastReviewedCommit": "6bc74c2ee64a0509fb0e2263cab96a7fefa9f108",
+  "lastReviewedNote": "Issue #96 Tier-3 audit fixes: group-split data_prep by doc_id with cross-split query dedup and train-only negatives, fixed 03/04 pipeline scripts and 10 scripts repo-root/sys.path, fixed Atlas regex/Parquet schema, hardened env/LLM/embedding and deterministic Supabase export, added portable regression tests, and removed zero-reference dead files (src/report/render.py, config/ds_stage2.json); dependency and ML/CUDA contracts unchanged.",
   "repo": {
     "id": "domain-embedding",
     "path": "embedding-model",
