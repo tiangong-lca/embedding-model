@@ -24,7 +24,26 @@ concurrency:
 jobs:
   portable:
     name: Python 3.12 portable contracts
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{
+        (
+          github.repository == 'tiangong-lca/embedding-model' &&
+          github.repository_id == '1116139239' &&
+          github.repository_owner_id == '327771381' &&
+          github.actor != 'dependabot[bot]' &&
+          (
+            github.event_name == 'workflow_dispatch' ||
+            (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+            (
+              github.event_name == 'pull_request' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              github.event.pull_request.user.login != 'dependabot[bot]'
+            )
+          ) &&
+          contains(format(',{0},', vars.CI_LOCAL_PLATFORMS), ',linux-x64,')
+        ) && fromJSON(format('["self-hosted","tg-embedding-model-linux-x64","tg-run-{0}-{1}"]', github.run_id, github.run_attempt))
+        || 'ubuntu-24.04'
+      }}
     timeout-minutes: 10
     steps:
       - name: Check out repository
