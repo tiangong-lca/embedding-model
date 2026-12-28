@@ -19,6 +19,9 @@ updates:
         versions: [">=5.1.0,<5.2.0"]
       - dependency-name: sentence-transformers
         versions: [">=6.0.0,<7.0.0"]
+      # torch==2.11.0+cu129 requires setuptools<82 (Dependabot run 51915856672).
+      - dependency-name: setuptools
+        versions: [">=82.0.0"]
     groups:
       training-compatibility-minor-and-patch:
         patterns:
